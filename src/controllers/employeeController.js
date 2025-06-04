@@ -30,27 +30,37 @@ const signup = async (req, res) => {
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    // Check if user exists
-    const employee = await Employee.findOne({ email });
+
+    // Check if admin exists in Employee model with designation = 'admin'
+    const employee = await Employee.findOne({ email, designation: 'admin' });
     if (!employee) {
-      return res.status(404).json({ message: 'User not found' });
+      return res.status(404).json({ message: 'Admin not found or not authorized' });
     }
+
     // Validate password
-    const isPasswordValid = await bcrypt.compare(password, employee.password); // Await bcrypt.compare
+    const isPasswordValid = await bcrypt.compare(password, employee.password);
     if (!isPasswordValid) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
-    // Generate token
-    const token = await createToken({ id: employee._id }); // Use employee._id
+
+    // Generate JWT token
+    const token = await createToken({ id: employee._id });
+
     // Set cookies
-    res.cookie('id', employee._id.toString(), COOKIE_OPTIONS); // Use employee._id
+    res.cookie('id', employee._id.toString(), COOKIE_OPTIONS);
     res.cookie('token', token.toString(), COOKIE_OPTIONS);
-    res.status(200).json({ message: 'Login successful', token });
+
+    res.status(200).json({
+      message: 'Admin login successful',
+      token
+    });
+
   } catch (err) {
-    console.error(err); // Log error for debugging
-    next(err); // Pass error to middleware
+    console.error(err);
+    next(err);
   }
 };
+
 
 const forgotPassword = async (req, res) => {
   try {
