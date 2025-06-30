@@ -1,149 +1,149 @@
-const Employee = require('../models/employeeModel')
-const bcrypt = require('bcrypt')
-const { addToBlacklist, isTokenBlacklisted } = require('../utils/tokenHandler')
-const { verifyToken, createToken } = require('../utils/token')
-const { COOKIE_OPTIONS } = require('../utils/cookie')
+const Employee = require("../models/employeeModel");
+const bcrypt = require("bcrypt");
+const { addToBlacklist, isTokenBlacklisted } = require("../utils/tokenHandler");
+const { verifyToken, createToken } = require("../utils/token");
+const { COOKIE_OPTIONS } = require("../utils/cookie");
 
 const signup = async (req, res) => {
   try {
-    const { name, email, password } = req.body
+    const { name, email, password } = req.body;
 
     // Check if email already exists
-    const existingEmployee = await Employee.findOne({ email })
+    const existingEmployee = await Employee.findOne({ email });
     if (existingEmployee) {
-      return res.status(400).json({ message: 'Email already exists' })
+      return res.status(400).json({ message: "Email already exists" });
     }
 
     // Hash the password
-    const hashedPassword = await bcrypt.hash(password, 10)
+    const hashedPassword = await bcrypt.hash(password, 10);
 
     // Create a new employee
-    const employee = new Employee({ name, email, password: hashedPassword })
-    await employee.save()
+    const employee = new Employee({ name, email, password: hashedPassword });
+    await employee.save();
 
-    res.status(201).json({ message: 'Signup successful', employee })
+    res.status(201).json({ message: "Signup successful", employee });
   } catch (error) {
-   next(err)
+    next(err);
   }
-}
+};
 
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
+    console.log(".....body: ", req.body);
 
     // Check if admin exists in Employee model with designation = 'admin'
-    const employee = await Employee.findOne({ email, designation: 'admin' });
+    const employee = await Employee.findOne({ email, designation: "admin" });
     if (!employee) {
-      return res.status(404).json({ message: 'Admin not found or not authorized' });
+      return res
+        .status(404)
+        .json({ message: "Admin not found or not authorized" });
     }
 
     // Validate password
     const isPasswordValid = await bcrypt.compare(password, employee.password);
     if (!isPasswordValid) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ message: "Invalid credentials" });
     }
 
     // Generate JWT token
     const token = await createToken({ id: employee._id });
 
     // Set cookies
-    res.cookie('id', employee._id.toString(), COOKIE_OPTIONS);
-    res.cookie('token', token.toString(), COOKIE_OPTIONS);
+    res.cookie("id", employee._id.toString(), COOKIE_OPTIONS);
+    res.cookie("token", token.toString(), COOKIE_OPTIONS);
 
     res.status(200).json({
-      message: 'Admin login successful',
-      token
+      message: "Admin login successful",
+      token,
     });
-
   } catch (err) {
     console.error(err);
     next(err);
   }
 };
 
-
 const forgotPassword = async (req, res) => {
   try {
-    const { email, newPassword } = req.body
+    const { email, newPassword } = req.body;
 
     // Check if user exists
-    const employee = await Employee.findOne({ email })
+    const employee = await Employee.findOne({ email });
     if (!employee) {
-      return res.status(404).json({ message: 'User not found' })
+      return res.status(404).json({ message: "User not found" });
     }
 
     // Hash the new password
-    const hashedPassword = await bcrypt.hash(newPassword, 10)
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
 
     // Update the password
-    employee.password = hashedPassword
-    await employee.save()
+    employee.password = hashedPassword;
+    await employee.save();
 
-    res.status(200).json({ message: 'Password updated successfully' })
+    res.status(200).json({ message: "Password updated successfully" });
   } catch (error) {
-    console.error('Error resetting password:', error)
-    res
-      .status(500)
-      .json({
-        message: 'Failed to reset password',
-        error: error.message || 'Internal Server Error'
-      })
+    console.error("Error resetting password:", error);
+    res.status(500).json({
+      message: "Failed to reset password",
+      error: error.message || "Internal Server Error",
+    });
   }
-}
+};
 
 const signOut = async (req, res, next) => {
   try {
-      const token = req.cookies.token;
+    const token = req.cookies.token;
 
-      if (!token) {
-          return res.status(400).send({ message: 'No token provided' });
-      }
+    if (!token) {
+      return res.status(400).send({ message: "No token provided" });
+    }
 
-      // Check if the token is already blacklisted
-      if (await isTokenBlacklisted(token)) {
-          return res.status(401).send({ message: 'Token is already blacklisted' });
-      }
+    // Check if the token is already blacklisted
+    if (await isTokenBlacklisted(token)) {
+      return res.status(401).send({ message: "Token is already blacklisted" });
+    }
 
-      // Add the token to the blacklist
-      await addToBlacklist(token);
+    // Add the token to the blacklist
+    await addToBlacklist(token);
 
-      // Clear the token from cookies
-      res.clearCookie('id');
-      res.clearCookie('token');
+    // Clear the token from cookies
+    res.clearCookie("id");
+    res.clearCookie("token");
 
-      return res.status(200).send({ message: 'User logged out successfully' });
+    return res.status(200).send({ message: "User logged out successfully" });
   } catch (err) {
-      next(err);
+    next(err);
   }
 };
 
 const protect = async (req, res, next) => {
   try {
-      let token;
+    let token;
 
-      if (
-          req.headers.authorization &&
-          req.headers.authorization.startsWith('Bearer')
-      ) {
-          token = req.headers.authorization.split(' ')[1];
+    if (
+      req.headers.authorization &&
+      req.headers.authorization.startsWith("Bearer")
+    ) {
+      token = req.headers.authorization.split(" ")[1];
 
-          // Check if the token is blacklisted
-          if (await isTokenBlacklisted(token)) {
-              return res.status(401).json({ message: 'Token is blacklisted' });
-          }
-
-          // Verify the token
-          const decoded = await verifyToken(token);
-          req.user = await Employee.findById(decoded.id).select('-password');
-          next();
-      } else {
-          return res.status(401).json({ message: 'Unauthorized - No token provided' });
+      // Check if the token is blacklisted
+      if (await isTokenBlacklisted(token)) {
+        return res.status(401).json({ message: "Token is blacklisted" });
       }
+
+      // Verify the token
+      const decoded = await verifyToken(token);
+      req.user = await Employee.findById(decoded.id).select("-password");
+      next();
+    } else {
+      return res
+        .status(401)
+        .json({ message: "Unauthorized - No token provided" });
+    }
   } catch (error) {
-      console.error('Unexpected error in protect middleware:', error.message);
-      return res.status(500).json({ message: 'Invaild token' });
+    console.error("Unexpected error in protect middleware:", error.message);
+    return res.status(500).json({ message: "Invaild token" });
   }
 };
 
-
-module.exports = { signup, login, signOut, forgotPassword, protect }
+module.exports = { signup, login, signOut, forgotPassword, protect };

@@ -1,19 +1,22 @@
-const bcrypt = require('bcryptjs');
-const Employee = require('../models/employeeModel'); 
-const mongoose = require('mongoose');
-require('dotenv').config();
+const bcrypt = require("bcryptjs");
+const Employee = require("../models/employeeModel");
+const mongoose = require("mongoose");
+require("dotenv").config();
 
 // Connect to MongoDB
 mongoose
-  .connect('mongodb+srv://software:Wreg%40Sof%401603@marmafintech.w9onio7.mongodb.net/', {
-    maxPoolSize: 10,
-    serverSelectionTimeoutMS: 30000,
-  })
+  .connect(
+    "mongodb+srv://software:Wreg%40Sof%401603@marmafintech.w9onio7.mongodb.net/",
+    {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 30000,
+    }
+  )
   .then(() => {
-    console.log('🛡️🔍 Successfully Connected to MongoDB 🛡️🔍');
+    console.log("🛡️🔍 Successfully Connected to MongoDB 🛡️🔍");
   })
   .catch((err) => {
-    console.error('MongoDB Connection Failure', err);
+    console.error("MongoDB Connection Failure", err);
   });
 
 // Function to generate a random password
@@ -24,23 +27,26 @@ const generatePassword = () => {
 // Create Admin User
 const createAdminUser = async () => {
   try {
-    const adminEmail = 'mathan@throughbit.com'; // You can modify this
+    const adminEmail = "ramya@gmail.com"; // You can modify this
     const adminPassword = generatePassword();
 
     // Hash the password
     const hashedPassword = await bcrypt.hash(adminPassword, 10);
 
     // Check if admin already exists
-    const existingAdmin = await Employee.findOne({ email: adminEmail, designation: 'admin' });
+    const existingAdmin = await Employee.findOne({
+      email: adminEmail,
+      designation: "admin",
+    });
     if (existingAdmin) {
-      console.log('Admin already exists:', existingAdmin.email);
+      console.log("Admin already exists:", existingAdmin.email);
       return;
     }
 
     // Save to Employee collection
     const newAdmin = new Employee({
-      name: 'Admin User',             // Add a name
-      designation: 'admin',           // Very important to mark as admin
+      name: "Admin User", // Add a name
+      designation: "admin", // Very important to mark as admin
       email: adminEmail,
       password: hashedPassword,
     });
@@ -50,7 +56,7 @@ const createAdminUser = async () => {
 Email: ${adminEmail}
 Password: ${adminPassword}`);
   } catch (error) {
-    console.error('❌ Error creating admin user:', error);
+    console.error("❌ Error creating admin user:", error);
   }
 };
 

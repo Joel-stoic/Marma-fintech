@@ -1,13 +1,16 @@
-const express = require('express');
-const { signup, login, forgotPassword, signOut } = require('../controllers/employeeController');
-const { celebrate, Joi, Segments,errors } = require("celebrate");
-
+const express = require("express");
+const {
+  signup,
+  login,
+  forgotPassword,
+  signOut,
+} = require("../controllers/employeeController");
+const { celebrate, Joi, Segments, errors } = require("celebrate");
 
 const router = express.Router();
 
-
 router.post(
-  '/signup',
+  "/signup",
   celebrate({
     [Segments.BODY]: Joi.object().keys({
       name: Joi.string().required(),
@@ -19,10 +22,13 @@ router.post(
 );
 
 router.post(
-  '/login',
+  "/login",
   celebrate({
     [Segments.BODY]: Joi.object().keys({
-      email: Joi.string().email().required(),
+      email: Joi.string()
+        .email({ tlds: { allow: false } }) // 👈 disables strict TLD checking
+        .trim()
+        .required(),
       password: Joi.string().required(),
     }),
   }),
@@ -30,21 +36,21 @@ router.post(
 );
 
 router.post(
-  '/forgotPassword',
+  "/forgotPassword",
   celebrate({
     [Segments.BODY]: Joi.object().keys({
       email: Joi.string().email().required(),
       newPassword: Joi.string().min(6).required(),
       confirmPassword: Joi.string()
-        .valid(Joi.ref('newPassword'))
+        .valid(Joi.ref("newPassword"))
         .required()
-        .messages({ 'any.only': 'Passwords do not match' }),
+        .messages({ "any.only": "Passwords do not match" }),
     }),
   }),
   forgotPassword
 );
 
-router.get('/signout', signOut);
+router.get("/signout", signOut);
 
 router.use(errors());
 
