@@ -1,4 +1,4 @@
-const Feedback = require('../models/feedbackModel');
+const Feedback = require("../models/feedbackModel");
 
 // POST: Create a new feedback
 const createFeedback = async (req, res) => {
@@ -16,20 +16,20 @@ const createFeedback = async (req, res) => {
     await newFeedback.save();
 
     // Send a success response
-    return res.status(201).json({ message: 'Feedback submitted successfully' });
+    return res.status(201).json({ message: "Feedback submitted successfully" });
   } catch (error) {
     console.error(error);
-    return res.status(500).json({ message: 'Server error', error });
+    return res.status(500).json({ message: "Server error", error });
   }
 };
 
 const getAllfeedback = async (req, res, next) => {
-    try {
-      const feedbacks = await Feedback.find() // Retrieves all events from the database
-      res.status(200).json(feedbacks)
-    } catch (err) {
-      next(err) 
-    }
+  try {
+    const feedbacks = await Feedback.find().sort({ createdAt: -1 }); // Retrieves all events from the database
+    res.status(200).json(feedbacks);
+  } catch (err) {
+    next(err);
   }
+};
 
 module.exports = { createFeedback, getAllfeedback };
