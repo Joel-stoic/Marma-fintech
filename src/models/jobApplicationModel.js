@@ -45,8 +45,15 @@ const jobApplicationSchema = new mongoose.Schema(
     uuid: {
       type: String,
       required: true,
-      unique: true, // Ensures UUID is unique
-      default: () => uuidv4().slice(0, 4) // Generate UUID and slice it to 4 characters
+      unique: true,
+      default: () => uuidv4().slice(0, 4),
+    },
+
+    // ✅ Add this field for status tracking
+    status: {
+      type: String,
+      enum: ["Pending", "Shortlisted", "Rejected", "Selected","Unseen","Seen"],
+      default: "Pending",
     },
   },
   {

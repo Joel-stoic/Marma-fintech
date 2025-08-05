@@ -33,7 +33,7 @@ const login = async (req, res, next) => {
     console.log(".....body: ", req.body);
 
     // Check if admin exists in Employee model with designation = 'admin'
-    const employee = await Employee.findOne({ email, designation: "admin" });
+    const employee = await Employee.findOne({ email });
     if (!employee) {
       return res
         .status(404)

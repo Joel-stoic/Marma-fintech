@@ -5,6 +5,8 @@ const {
   applyForJob,
   getAllJobApplications,
 } = require("../controllers/jobApplicationController");
+const { updateJobStatus } = require("../controllers/jobApplicationController");
+
 const { protect } = require("../controllers/employeeController");
 const { celebrate, Joi, Segments, errors } = require("celebrate");
 
@@ -32,6 +34,8 @@ router.post(
 );
 
 router.get("/applications", protect, getAllJobApplications);
+router.patch("/job-applications/:uuid/status", protect, updateJobStatus);
+
 
 router.use(errors());
 

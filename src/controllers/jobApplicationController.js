@@ -85,25 +85,34 @@ const applyForJob = async (req, res, next) => {
 
 const getAllJobApplications = async (req, res, next) => {
   try {
-    const { page = 1, sort = "desc", department } = req.query;
-    // Set default limit
+    const { page = 1, sort = "desc", department, status } = req.query;
+
     const limit = 50;
-    // Parse the page number
     const pageNumber = parseInt(page, 10) || 1;
-    // Build the query object for filtering
+
+    // Build query object
     const query = {};
+
     if (department) {
-      query.department = new RegExp(`^${department.trim()}`, "i"); // Case-insensitive match, trims spaces
+      query.department = new RegExp(`^${department.trim()}`, "i");
     }
-    // Determine sorting order
+
+    if (status && ["Pending", "Shortlisted", "Rejected", "Selected", "Unseen", "Seen"].includes(status)) {
+      query.status = status;
+    } else {
+      // Exclude 'Rejected' by default
+      query.status = { $ne: "Rejected" };
+    }
+
     const sortOrder = sort.toLowerCase() === "asc" ? 1 : -1;
-    // Fetch filtered, sorted, and paginated data
+
     const applications = await JobApplication.find(query)
-      .sort({ createdAt: sortOrder }) // Adjust 'createdAt' field for sorting
+      .sort({ createdAt: sortOrder })
       .skip((pageNumber - 1) * limit)
       .limit(limit);
-    // Get the total count of applications for pagination metadata
+
     const totalApplications = await JobApplication.countDocuments(query);
+
     res.status(200).json({
       totalApplications,
       currentPage: pageNumber,
@@ -115,7 +124,47 @@ const getAllJobApplications = async (req, res, next) => {
   }
 };
 
+
+// controllers/jobApplicationController.js
+
+const updateJobStatus = async (req, res) => {
+  try {
+    const { uuid } = req.params;
+    const { status } = req.body;
+
+    // Validate status input
+    const validStatuses = ["Pending", "Shortlisted", "Rejected", "Selected", "Unseen", "Seen"];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ message: "Invalid status value." });
+    }
+
+    const updated = await JobApplication.findOneAndUpdate(
+      { uuid }, // using uuid, not _id
+      { status },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ message: "Job application not found." });
+    }
+
+    res.status(200).json({
+      message: "Job status updated successfully.",
+      application: updated,
+    });
+  } catch (err) {
+    console.error("Error updating job status:", err.message);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+
+
+
+
+
 module.exports = {
   applyForJob,
   getAllJobApplications,
+  updateJobStatus
 };
